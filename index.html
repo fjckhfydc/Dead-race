@@ -169,20 +169,22 @@ function drawCar(){
  ctx.restore();
 }
 function render(dt){
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(1.22,1.22);ctx.translate(-W/2,-H/2);
  drawCity(car.x,car.y);
  const traffic=getTraffic();traffic.forEach(v=>drawVehicle(v.x,v.y,v.angle,v.color,v.truck));
  const people=getPeople();drawPeople(people);
  drawParticles(dt);drawCar();
+ ctx.restore();
 }
 function loop(t){
  if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;clock+=dt;
  let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
  let throttle=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,nitro=keys.Space;
- if(throttle)car.speed=Math.min(nitro?4.2:3.57,car.speed+(nitro?.025:.018)*dt);
+ if(throttle)car.speed=Math.min(nitro?6.2:5.0,car.speed+(nitro?.035:.026)*dt);
  else car.speed=Math.max(0,car.speed-.035*dt);
  if(brake)car.speed=Math.max(-.8,car.speed-.10*dt);
  if(car.speed<0&&steer!==0)car.angle-=steer*.035*dt;
- else car.angle+=steer*.045*dt*Math.min(1,Math.abs(car.speed)/2+.15);
+ else car.angle+=steer*.024*dt*Math.min(1,Math.abs(car.speed)/2+.15);
  let nx=car.x+Math.cos(car.angle)*car.speed*dt*1.5,ny=car.y+Math.sin(car.angle)*car.speed*dt*1.5;
  if(onRoad(nx,ny)){car.x=nx;car.y=ny}else car.speed*=.72;
  const people=getPeople();
