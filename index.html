@@ -205,8 +205,9 @@ function loop(t){
  if(throttle)car.speed=Math.min(nitro?6.2:5.0,car.speed+(nitro?.035:.026)*dt);
  else car.speed=Math.max(0,car.speed-.035*dt);
  if(brake)car.speed=Math.max(-.8,car.speed-.10*dt);
- if(car.speed<0&&steer!==0)car.angle-=steer*.035*dt;
- else car.angle+=steer*.024*dt*Math.min(1,Math.abs(car.speed)/2+.15);
+ const steeringPower=Math.min(1,Math.abs(car.speed)/2.8);
+ if(car.speed<0)car.angle-=car.steer*.010*dt*(.25+steeringPower*.75);
+ else car.angle+=car.steer*.012*dt*(.18+steeringPower*.82);
  let nx=car.x+Math.cos(car.angle)*car.speed*dt*1.5,ny=car.y+Math.sin(car.angle)*car.speed*dt*1.5;
  if(!insideBuilding(nx,ny)){car.x=nx;car.y=ny;if(!onRoad(nx,ny))car.speed*=.985}else car.speed*=.45;
  const people=getPeople();
