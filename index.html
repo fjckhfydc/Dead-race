@@ -201,7 +201,8 @@ function loop(t){
   if(keys.Space&&!keys._paintLatch){keys._paintLatch=true;firePaint()}if(!keys.Space)keys._paintLatch=false;
   speedEl.textContent='ON FOOT';render(dt);requestAnimationFrame(loop);return;
  }
- let throttle=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,nitro=keys.Space;\n car.steer+=(steer-car.steer)*Math.min(1,.075*dt);
+ let throttle=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,nitro=keys.Space;
+ car.steer+=(steer-car.steer)*Math.min(1,.075*dt);
  if(throttle)car.speed=Math.min(nitro?6.2:5.0,car.speed+(nitro?.035:.026)*dt);
  else car.speed=Math.max(0,car.speed-.035*dt);
  if(brake)car.speed=Math.max(-.8,car.speed-.10*dt);
