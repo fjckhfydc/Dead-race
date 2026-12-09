@@ -52,19 +52,19 @@ function drawCity(camX,camY){
  const minY=Math.floor((top-city.block)/city.block),maxY=Math.ceil((top+H+city.block)/city.block);
  // Улицы и асфальт — бесконечная сетка городских кварталов
  ctx.fillStyle='#303638';
- for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left+W/2;ctx.fillRect(x-city.road/2,0,city.road,H)}
- for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top+H/2;ctx.fillRect(0,y-city.road/2,W,city.road)}
+ for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left;ctx.fillRect(x-city.road/2,0,city.road,H)}
+ for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top;ctx.fillRect(0,y-city.road/2,W,city.road)}
  // тротуары, разделительные линии и переходы
  ctx.fillStyle='#777d78';
- for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left+W/2;ctx.fillRect(x-city.road/2-9,0,8,H);ctx.fillRect(x+city.road/2+1,0,8,H)}
- for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top+H/2;ctx.fillRect(0,y-city.road/2-9,W,8);ctx.fillRect(0,y+city.road/2+1,W,8)}
+ for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left;ctx.fillRect(x-city.road/2-9,0,8,H);ctx.fillRect(x+city.road/2+1,0,8,H)}
+ for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top;ctx.fillRect(0,y-city.road/2-9,W,8);ctx.fillRect(0,y+city.road/2+1,W,8)}
  ctx.strokeStyle='#d8d3b8';ctx.lineWidth=3;ctx.setLineDash([28,28]);ctx.lineDashOffset=-(car.x+car.y)%56;
- for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left+W/2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
- for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top+H/2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
  ctx.setLineDash([]);
  // Застройка каждого квартала: здания, дворы, парковки и зелёные зоны
  for(let gx=minX;gx<maxX;gx++)for(let gy=minY;gy<maxY;gy++){
-  let bx=gx*city.block+city.road/2+28-left+W/2,by=gy*city.block+city.road/2+28-top+H/2;
+  let bx=gx*city.block+city.road/2+28-left,by=gy*city.block+city.road/2+28-top;
   let size=city.block-city.road-56,seed=hash(gx,gy);
   if(bx>W||by>H||bx+size<0||by+size<0)continue;
   if(seed<.19){
@@ -83,7 +83,7 @@ function drawCity(camX,camY){
  }
  // фонари на углах
  for(let gx=minX;gx<=maxX;gx++)for(let gy=minY;gy<=maxY;gy++){
-  let x=gx*city.block-left+W/2,y=gy*city.block-top+H/2;
+  let x=gx*city.block-left,y=gy*city.block-top;
   for(let dx of [-1,1])for(let dy of [-1,1]){ctx.fillStyle='#e8d89a';ctx.beginPath();ctx.arc(x+dx*(city.road/2+15),y+dy*(city.road/2+15),4,0,Math.PI*2);ctx.fill()}
  }
 }
