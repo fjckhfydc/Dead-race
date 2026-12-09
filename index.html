@@ -103,17 +103,17 @@ function loop(t){
  let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
  steer=Math.max(-1,Math.min(1,steer+touchSteer));
  let throttle=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,nitro=keys.Space;
- if(throttle)car.speed=Math.min(nitro?15:10,car.speed+(nitro?.22:.14)*dt);
- else car.speed=Math.max(0,car.speed-.035*dt);
+ if(throttle)car.speed=Math.min(nitro?7:5,car.speed+(nitro?.12:.07)*dt);
+ else car.speed=Math.max(0,car.speed-.06*dt);
  if(brake)car.speed=Math.max(-3,car.speed-.20*dt);
  if(car.speed<0&&steer!==0)car.angle-=steer*.035*dt;
  else car.angle+=steer*.045*dt*Math.min(1,Math.abs(car.speed)/2+.15);
- let nx=car.x+Math.cos(car.angle)*car.speed*dt*3.2;
- let ny=car.y+Math.sin(car.angle)*car.speed*dt*3.2;
+ let nx=car.x+Math.cos(car.angle)*car.speed*dt*2.5;
+ let ny=car.y+Math.sin(car.angle)*car.speed*dt*2.5;
  if(onRoad(nx,ny)){car.x=nx;car.y=ny}else{car.speed*=.72}
  distance+=Math.abs(car.speed)*dt*.06;
  scoreEl.textContent=String(Math.floor(distance)).padStart(5,'0');
- speedEl.textContent=Math.round(Math.abs(car.speed)*12)+' KM/H';
+ speedEl.textContent=Math.round(Math.abs(car.speed)*9)+' KM/H';
  render();requestAnimationFrame(loop)
 }
 function start(){if(running)return;running=true;last=performance.now();overlay.classList.add('hidden');requestAnimationFrame(loop)}
