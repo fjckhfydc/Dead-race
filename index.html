@@ -193,8 +193,7 @@ function loop(t){
  if(onFoot){
   playerAngle+=steer*.055*dt;
   let walk=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
-  let side=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
-  if(walk||side){const a=playerAngle+(side?side*Math.PI/2:0);const nx=car.x+Math.cos(a)*walk*2.2*dt,ny=car.y+Math.sin(a)*walk*2.2*dt;if(!insideBuilding(nx,ny)){car.x=nx;car.y=ny}}
+  if(walk){const nx=car.x+Math.cos(playerAngle)*walk*2.2*dt,ny=car.y+Math.sin(playerAngle)*walk*2.2*dt;if(!insideBuilding(nx,ny)){car.x=nx;car.y=ny}}
   if(keys.Space&&!keys._paintLatch){keys._paintLatch=true;firePaint()}if(!keys.Space)keys._paintLatch=false;
   speedEl.textContent='ON FOOT';render(dt);requestAnimationFrame(loop);return;
  }
@@ -221,7 +220,7 @@ function loop(t){
  speedEl.textContent=Math.round(Math.abs(car.speed)*7)+' KM/H';
  render(dt);requestAnimationFrame(loop)
 }
-function firePaint(){paintShots.push({x:car.x,y:car.y,vx:Math.cos(playerAngle)*9,vy:Math.sin(playerAngle)*9,life:35})}
+function firePaint(){if(!onFoot)return;paintShots.push({x:car.x,y:car.y,vx:Math.cos(playerAngle)*9,vy:Math.sin(playerAngle)*9,life:35})}
 function toggleVehicle(){if(!running)return;if(!onFoot){parkedCar={x:car.x,y:car.y,angle:car.angle};onFoot=true;playerAngle=car.angle;car.speed=0;$('exitBtn').textContent='🚗 СЕСТЬ В АВТО'}else{onFoot=false;if(parkedCar){car.x=parkedCar.x;car.y=parkedCar.y;car.angle=parkedCar.angle}parkedCar=null;$('exitBtn').textContent='🚶 ВЫЙТИ ИЗ АВТО'}}
 $('exitBtn').addEventListener('click',toggleVehicle);$('fireBtn').addEventListener('click',firePaint);
 function start(){if(running)return;running=true;last=performance.now();overlay.classList.add('hidden');requestAnimationFrame(loop)}
