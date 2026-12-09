@@ -16,10 +16,10 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#050809c9;text-align:center;padding:20px}
 .overlay.hidden{display:none}.overlay h2{font-size:clamp(32px,7vw,54px);margin:0 0 8px}.overlay p{font:12px monospace;color:#b4bdbd;line-height:1.7}
 button{border:0;background:var(--acid);color:#10130a;font: bold 15px monospace;letter-spacing:2px;padding:15px 25px;cursor:pointer;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}button:active{transform:scale(.97)}
-.controls{display:flex;justify-content:center;gap:12px;margin-top:12px}.controls button{min-width:90px;background:#202a2d;color:white;border:1px solid #657174;clip-path:none}.controls button.active{background:var(--acid);color:#111}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;padding:8px 4px 4px;touch-action:none;user-select:none}.steer-zone{width:clamp(130px,32vw,190px);height:clamp(130px,32vw,190px);border-radius:50%;border:2px solid #687477;background:radial-gradient(circle,#283438 0 34%,#151e21 36% 60%,#303b3e 62% 66%,#111719 68%);position:relative;touch-action:none;flex:none}.steer-zone:before,.steer-zone:after{content:"";position:absolute;background:#7d898a;opacity:.7}.steer-zone:before{width:72%;height:8px;left:14%;top:calc(50% - 4px);border-radius:8px}.steer-zone:after{height:72%;width:8px;top:14%;left:calc(50% - 4px);border-radius:8px}.steer-knob{position:absolute;width:48px;height:48px;left:calc(50% - 24px);top:calc(50% - 24px);border-radius:50%;background:var(--acid);border:5px solid #354019;box-shadow:0 3px 12px #0009;pointer-events:none}.pedals{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:1;max-width:240px}.pedals button{min-width:0;min-height:78px;padding:10px 5px;background:#202a2d;color:#fff;border:1px solid #657174;clip-path:none;border-radius:10px;font-size:12px;touch-action:none}.pedals button[data-key="ArrowUp"]{background:var(--acid);color:#111}.pedals button.active{filter:brightness(1.35);transform:scale(.96)}.steer-label{text-align:center;color:#9da9a9;font:10px monospace;letter-spacing:2px;margin-top:5px}
 .help{max-width:760px;margin:18px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.help div{background:#111719;border:1px solid #ffffff12;padding:13px;text-align:center}.help b{display:block;color:var(--acid);font:12px monospace;margin-bottom:5px}.help span{color:#98a1a2;font:11px monospace}
 footer{text-align:center;color:#5c686b;font:10px monospace;letter-spacing:2px;padding:28px}
-@media(max-width:520px){.help{grid-template-columns:1fr}.tag{display:none}.controls button{flex:1}}
+@media(max-width:520px){.help{grid-template-columns:1fr}.tag{display:none}.game-shell{padding:7px}.controls{gap:9px}.steer-zone{width:clamp(118px,34vw,150px);height:clamp(118px,34vw,150px)}.pedals button{min-height:66px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -28,8 +28,8 @@ footer{text-align:center;color:#5c686b;font:10px monospace;letter-spacing:2px;pa
 <section class="hero"><div class="eyebrow">NO RULES. JUST THE ROAD.</div><h1>OWN THE<br>ASPHALT</h1><p>УКЛОНЯЙСЯ ОТ ТРАФИКА. ДЕРЖИ СКОРОСТЬ. ПОБЕЙ РЕКОРД.</p></section>
 <section class="game-shell">
 <div class="hud"><div>SCORE<br><b id="score">00000</b></div><div>BEST<br><b id="best">00000</b></div><div>SPEED<br><b id="speed">0</b></div></div>
-<div class="stage"><canvas id="game" width="720" height="900"></canvas><div class="overlay" id="overlay"><div><div class="eyebrow">ENGINE READY</div><h2 id="message">NIGHT RUN</h2><p id="sub">WASD / ← → — РУЛЬ<br>SPACE — УСКОРЕНИЕ</p><button id="start">НАЧАТЬ ЗАЕЗД</button></div></div></div>
-<div class="controls"><button data-key="ArrowLeft">◀ ВЛЕВО</button><button data-key="ArrowDown">ТОРМОЗ</button><button data-key="ArrowRight">ВПРАВО ▶</button><button data-key="Space">NITRO</button></div>
+<div class="stage"><canvas id="game" width="720" height="900"></canvas><div class="overlay" id="overlay"><div><div class="eyebrow">ENGINE READY</div><h2 id="message">NIGHT RUN</h2><p id="sub">РУЛЬ — ДВИГАЙ КРУГ СЛЕВА<br>СПРАВА — ГАЗ, ТОРМОЗ И NITRO</p><button id="start">НАЧАТЬ ЗАЕЗД</button></div></div></div>
+<div class="controls"><div><div class="steer-zone" id="steer"><div class="steer-knob" id="steerKnob"></div></div><div class="steer-label">ПОВОРОТ</div></div><div class="pedals"><button data-key="ArrowUp">▲<br>ГАЗ</button><button data-key="ArrowDown">▼<br>ТОРМОЗ</button><button data-key="Space" style="grid-column:1/-1">⚡ NITRO</button></div></div>
 </section>
 <section class="help"><div><b>01 / DRIVE</b><span>Рули стрелками или кнопками</span></div><div><b>02 / DODGE</b><span>Обходи машины и барьеры</span></div><div><b>03 / SURVIVE</b><span>Чем дольше едешь — тем выше счёт</span></div></section>
 </main><footer>DEAD RACE © NIGHT SHIFT // DRIVE SAFE IN REAL LIFE</footer>
@@ -39,7 +39,7 @@ const c=document.getElementById('game'),ctx=c.getContext('2d'),W=c.width,H=c.hei
 const $=id=>document.getElementById(id),overlay=$('overlay'),scoreEl=$('score'),bestEl=$('best'),speedEl=$('speed');
 let running=false,score=0,best=Number(localStorage.getItem('deadRaceBest')||0),speed=0,road=0,spawn=0,last=0,traffic=[],particles=[];
 let player={x:W/2,y:H-160,w:66,h:116};
-const keys={};bestEl.textContent=String(best).padStart(5,'0');
+const keys={};let touchSteer=0;bestEl.textContent=String(best).padStart(5,'0');
 function roadBounds(y){let curve=Math.sin((road+y)*.0015)*42;return {l:W*.19+curve,r:W*.81+curve}}
 function car(x,y,color,playerCar=false){ctx.save();ctx.translate(x,y);ctx.fillStyle='#0008';ctx.fillRect(-31,8,62,104);ctx.fillStyle=color;ctx.fillRect(-29,-53,58,106);ctx.fillStyle='#11191c';ctx.fillRect(-22,-32,44,30);ctx.fillRect(-22,12,44,24);ctx.fillStyle=playerCar?'#d7ff36':'#d7dfe0';ctx.fillRect(-24,-48,12,7);ctx.fillRect(12,-48,12,7);ctx.fillStyle='#ff4b38';ctx.fillRect(-24,43,12,7);ctx.fillRect(12,43,12,7);ctx.fillStyle='#293337';ctx.fillRect(-35,-35,7,24);ctx.fillRect(28,-35,7,24);ctx.fillRect(-35,20,7,24);ctx.fillRect(28,20,7,24);ctx.restore()}
 function drawRoad(){
@@ -55,7 +55,7 @@ function draw(){drawRoad();traffic.forEach(t=>car(t.x,t.y,t.color));car(player.x
 function spawnCar(){let y=-130,b=roadBounds(0),lane=Math.floor(Math.random()*3);let x=b.l+(b.r-b.l)*(lane+.5)/3;traffic.push({x,y,color:['#e34b39','#4e91b8','#d5d8d1','#9b6ac6'][Math.floor(Math.random()*4)],passed:false})}
 function end(){running=false;best=Math.max(best,Math.floor(score));localStorage.setItem('deadRaceBest',best);bestEl.textContent=String(best).padStart(5,'0');$('message').textContent='ЗАЕЗД ОКОНЧЕН';$('sub').innerHTML='СЧЁТ: '+Math.floor(score)+'<br>ПОПРОБУЙ ЕЩЁ РАЗ';$('start').textContent='ЕЩЁ ЗАЕЗД';overlay.classList.remove('hidden')}
 function loop(t){if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;let nitro=keys.Space?1.5:1;speed=Math.min(18,7+score/600)*nitro;road+=speed*dt;score+=speed*dt;spawn+=dt;
- let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);player.x+=steer*8*dt; if(keys.ArrowDown)speed*=.88;
+ let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);steer=Math.max(-1,Math.min(1,steer+touchSteer));player.x+=steer*7.2*dt; if(keys.ArrowDown)speed*=.88;
  let b=roadBounds(player.y);player.x=Math.max(b.l+38,Math.min(b.r-38,player.x));
  if(spawn>Math.max(22,58-score/160)){spawn=0;spawnCar()}
  traffic.forEach(o=>{o.y+=speed*dt;if(!o.passed&&o.y>player.y){o.passed=true;score+=80}if(Math.abs(o.x-player.x)<52&&Math.abs(o.y-player.y)<82)end()});
@@ -65,7 +65,8 @@ function start(){score=0;speed=0;road=0;spawn=0;traffic=[];player.x=W/2;running=
 $('start').addEventListener('click',start);
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowDown','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(!running&&e.code==='Enter')start()});
 addEventListener('keyup',e=>keys[e.code]=false);
-document.querySelectorAll('[data-key]').forEach(btn=>{let k=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;btn.classList.add('active')});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{keys[k]=false;btn.classList.remove('active')}))});
+document.querySelectorAll('[data-key]').forEach(btn=>{let k=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys[k]=true;btn.classList.add('active')});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,()=>{keys[k]=false;btn.classList.remove('active')}))});
+const steerPad=document.getElementById('steer'),steerKnob=document.getElementById('steerKnob');let steerPointer=null;function moveSteer(e){const r=steerPad.getBoundingClientRect(),center=r.left+r.width/2,dx=Math.max(-r.width*.32,Math.min(r.width*.32,e.clientX-center));touchSteer=dx/(r.width*.32);steerKnob.style.transform=`translateX(${dx}px)`}steerPad.addEventListener('pointerdown',e=>{e.preventDefault();steerPointer=e.pointerId;steerPad.setPointerCapture(e.pointerId);moveSteer(e)});steerPad.addEventListener('pointermove',e=>{if(e.pointerId===steerPointer)moveSteer(e)});function resetSteer(){steerPointer=null;touchSteer=0;steerKnob.style.transform='translateX(0)'}steerPad.addEventListener('pointerup',resetSteer);steerPad.addEventListener('pointercancel',resetSteer);
 draw();
 })();
 </script>
