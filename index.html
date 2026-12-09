@@ -42,7 +42,7 @@ const city={block:620,road:180};
 const car={x:0,y:0,angle:-Math.PI/2,speed:0};
 bestEl.textContent=String(best).padStart(5,'0');
 function mod(n,m){return ((n%m)+m)%m}
-function roadDistance(v){let m=mod(v+city.block/2,city.block);return Math.min(m,city.block-m)}
+function roadDistance(v){let m=mod(v,city.block);return Math.min(m,city.block-m)}
 function onRoad(x,y){return roadDistance(x)<city.road/2-8||roadDistance(y)<city.road/2-8}
 function hash(x,y){let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)}
 function drawCity(camX,camY){
