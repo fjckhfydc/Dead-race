@@ -54,9 +54,10 @@ function draw(){drawRoad();traffic.forEach(t=>car(t.x,t.y,t.color));car(player.x
 }
 function spawnCar(){let y=-130,b=roadBounds(0),lane=Math.floor(Math.random()*3);let x=b.l+(b.r-b.l)*(lane+.5)/3;traffic.push({x,y,color:['#e34b39','#4e91b8','#d5d8d1','#9b6ac6'][Math.floor(Math.random()*4)],passed:false})}
 function end(){running=false;best=Math.max(best,Math.floor(score));localStorage.setItem('deadRaceBest',best);bestEl.textContent=String(best).padStart(5,'0');$('message').textContent='ЗАЕЗД ОКОНЧЕН';$('sub').innerHTML='СЧЁТ: '+Math.floor(score)+'<br>ПОПРОБУЙ ЕЩЁ РАЗ';$('start').textContent='ЕЩЁ ЗАЕЗД';overlay.classList.remove('hidden')}
-function loop(t){if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;let nitro=keys.Space?1.5:1;speed=Math.min(18,7+score/600)*nitro;road+=speed*dt*(offRoad?.58:1);score+=speed*dt*(offRoad?.58:1);spawn+=dt;
+function loop(t){if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;
  let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);steer=Math.max(-1,Math.min(1,steer+touchSteer));player.x+=steer*7.2*dt; if(keys.ArrowDown)speed*=.88;
  let b=roadBounds(player.y);player.x=Math.max(38,Math.min(W-38,player.x));let offRoad=player.x<b.l+34||player.x>b.r-34;
+ let nitro=keys.Space?1.5:1;speed=Math.min(18,7+score/600)*nitro;road+=speed*dt*(offRoad?.58:1);score+=speed*dt*(offRoad?.58:1);spawn+=dt;
  if(spawn>Math.max(22,58-score/160)){spawn=0;spawnCar()}
  traffic.forEach(o=>{o.y+=speed*dt;if(!o.passed&&o.y>player.y){o.passed=true;score+=80}if(Math.abs(o.x-player.x)<52&&Math.abs(o.y-player.y)<82)end()});
  traffic=traffic.filter(o=>o.y<H+150);scoreEl.textContent=String(Math.floor(score)).padStart(5,'0');speedEl.textContent=Math.floor(speed*12*(offRoad?.58:1))+' KM/H';
