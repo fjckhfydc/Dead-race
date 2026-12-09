@@ -25,13 +25,13 @@ footer{text-align:center;color:#5c686b;font:10px monospace;letter-spacing:2px;pa
 <body>
 <header><div class="logo">DEAD<span>RACE</span></div><div class="tag">NIGHT RUN // ARCADE DIVISION</div></header>
 <main>
-<section class="hero"><div class="eyebrow">NO RULES. JUST THE ROAD.</div><h1>OWN THE<br>ASPHALT</h1><p>УКЛОНЯЙСЯ ОТ ТРАФИКА. ДЕРЖИ СКОРОСТЬ. ПОБЕЙ РЕКОРД.</p></section>
+<section class="hero"><div class="eyebrow">NO RULES. JUST THE ROAD.</div><h1>OWN THE<br>ASPHALT</h1><p>СВОБОДНО РУЛИ ПО ДОРОГЕ. ИССЛЕДУЙ. УХОДИ ОТ ТРАФИКА.</p></section>
 <section class="game-shell">
 <div class="hud"><div>SCORE<br><b id="score">00000</b></div><div>BEST<br><b id="best">00000</b></div><div>SPEED<br><b id="speed">0</b></div></div>
 <div class="stage"><canvas id="game" width="720" height="900"></canvas><div class="overlay" id="overlay"><div><div class="eyebrow">ENGINE READY</div><h2 id="message">NIGHT RUN</h2><p id="sub">РУЛЬ — ДВИГАЙ КРУГ СЛЕВА<br>СПРАВА — ГАЗ, ТОРМОЗ И NITRO</p><button id="start">НАЧАТЬ ЗАЕЗД</button></div></div></div>
 <div class="controls"><div><div class="steer-zone" id="steer"><div class="steer-knob" id="steerKnob"></div></div><div class="steer-label">ПОВОРОТ</div></div><div class="pedals"><button data-key="ArrowUp">▲<br>ГАЗ</button><button data-key="ArrowDown">▼<br>ТОРМОЗ</button><button data-key="Space" style="grid-column:1/-1">⚡ NITRO</button></div></div>
 </section>
-<section class="help"><div><b>01 / DRIVE</b><span>Рули стрелками или кнопками</span></div><div><b>02 / DODGE</b><span>Обходи машины и барьеры</span></div><div><b>03 / SURVIVE</b><span>Чем дольше едешь — тем выше счёт</span></div></section>
+<section class="help"><div><b>01 / DRIVE</b><span>Свободно рули по всей ширине</span></div><div><b>02 / DODGE</b><span>Выбирай траекторию сам</span></div><div><b>03 / SURVIVE</b><span>Чем дольше едешь — тем выше счёт</span></div></section>
 </main><footer>DEAD RACE © NIGHT SHIFT // DRIVE SAFE IN REAL LIFE</footer>
 <script>
 (()=>{
@@ -40,7 +40,7 @@ const $=id=>document.getElementById(id),overlay=$('overlay'),scoreEl=$('score'),
 let running=false,score=0,best=Number(localStorage.getItem('deadRaceBest')||0),speed=0,road=0,spawn=0,last=0,traffic=[],particles=[];
 let player={x:W/2,y:H-160,w:66,h:116};
 const keys={};let touchSteer=0;bestEl.textContent=String(best).padStart(5,'0');
-function roadBounds(y){let curve=Math.sin((road+y)*.0015)*42;return {l:W*.19+curve,r:W*.81+curve}}
+function roadBounds(y){let curve=Math.sin((road+y)*.0011)*24;return {l:W*.08+curve,r:W*.92+curve}}
 function car(x,y,color,playerCar=false){ctx.save();ctx.translate(x,y);ctx.fillStyle='#0008';ctx.fillRect(-31,8,62,104);ctx.fillStyle=color;ctx.fillRect(-29,-53,58,106);ctx.fillStyle='#11191c';ctx.fillRect(-22,-32,44,30);ctx.fillRect(-22,12,44,24);ctx.fillStyle=playerCar?'#d7ff36':'#d7dfe0';ctx.fillRect(-24,-48,12,7);ctx.fillRect(12,-48,12,7);ctx.fillStyle='#ff4b38';ctx.fillRect(-24,43,12,7);ctx.fillRect(12,43,12,7);ctx.fillStyle='#293337';ctx.fillRect(-35,-35,7,24);ctx.fillRect(28,-35,7,24);ctx.fillRect(-35,20,7,24);ctx.fillRect(28,20,7,24);ctx.restore()}
 function drawRoad(){
  ctx.fillStyle='#182322';ctx.fillRect(0,0,W,H);
@@ -54,12 +54,12 @@ function draw(){drawRoad();traffic.forEach(t=>car(t.x,t.y,t.color));car(player.x
 }
 function spawnCar(){let y=-130,b=roadBounds(0),lane=Math.floor(Math.random()*3);let x=b.l+(b.r-b.l)*(lane+.5)/3;traffic.push({x,y,color:['#e34b39','#4e91b8','#d5d8d1','#9b6ac6'][Math.floor(Math.random()*4)],passed:false})}
 function end(){running=false;best=Math.max(best,Math.floor(score));localStorage.setItem('deadRaceBest',best);bestEl.textContent=String(best).padStart(5,'0');$('message').textContent='ЗАЕЗД ОКОНЧЕН';$('sub').innerHTML='СЧЁТ: '+Math.floor(score)+'<br>ПОПРОБУЙ ЕЩЁ РАЗ';$('start').textContent='ЕЩЁ ЗАЕЗД';overlay.classList.remove('hidden')}
-function loop(t){if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;let nitro=keys.Space?1.5:1;speed=Math.min(18,7+score/600)*nitro;road+=speed*dt;score+=speed*dt;spawn+=dt;
+function loop(t){if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;let nitro=keys.Space?1.5:1;speed=Math.min(18,7+score/600)*nitro;road+=speed*dt*(offRoad?.58:1);score+=speed*dt*(offRoad?.58:1);spawn+=dt;
  let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);steer=Math.max(-1,Math.min(1,steer+touchSteer));player.x+=steer*7.2*dt; if(keys.ArrowDown)speed*=.88;
- let b=roadBounds(player.y);player.x=Math.max(b.l+38,Math.min(b.r-38,player.x));
+ let b=roadBounds(player.y);player.x=Math.max(38,Math.min(W-38,player.x));let offRoad=player.x<b.l+34||player.x>b.r-34;
  if(spawn>Math.max(22,58-score/160)){spawn=0;spawnCar()}
  traffic.forEach(o=>{o.y+=speed*dt;if(!o.passed&&o.y>player.y){o.passed=true;score+=80}if(Math.abs(o.x-player.x)<52&&Math.abs(o.y-player.y)<82)end()});
- traffic=traffic.filter(o=>o.y<H+150);scoreEl.textContent=String(Math.floor(score)).padStart(5,'0');speedEl.textContent=Math.floor(speed*12)+' KM/H';
+ traffic=traffic.filter(o=>o.y<H+150);scoreEl.textContent=String(Math.floor(score)).padStart(5,'0');speedEl.textContent=Math.floor(speed*12*(offRoad?.58:1))+' KM/H';
  draw();if(running)requestAnimationFrame(loop)}
 function start(){score=0;speed=0;road=0;spawn=0;traffic=[];player.x=W/2;running=true;overlay.classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
 $('start').addEventListener('click',start);
