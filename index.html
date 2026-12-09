@@ -50,11 +50,9 @@ function drawCity(camX,camY){
  const left=camX-W/2,top=camY-H/2;
  const minX=Math.floor((left-city.block)/city.block),maxX=Math.ceil((left+W+city.block)/city.block);
  const minY=Math.floor((top-city.block)/city.block),maxY=Math.ceil((top+H+city.block)/city.block);
- // Улицы и асфальт — бесконечная сетка городских кварталов
  ctx.fillStyle='#303638';
  for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left;ctx.fillRect(x-city.road/2,0,city.road,H)}
  for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top;ctx.fillRect(0,y-city.road/2,W,city.road)}
- // тротуары, разделительные линии и переходы
  ctx.fillStyle='#777d78';
  for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left;ctx.fillRect(x-city.road/2-9,0,8,H);ctx.fillRect(x+city.road/2+1,0,8,H)}
  for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top;ctx.fillRect(0,y-city.road/2-9,W,8);ctx.fillRect(0,y+city.road/2+1,W,8)}
@@ -62,14 +60,13 @@ function drawCity(camX,camY){
  for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
  for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
  ctx.setLineDash([]);
- // Застройка каждого квартала: здания, дворы, парковки и зелёные зоны
  for(let gx=minX;gx<maxX;gx++)for(let gy=minY;gy<maxY;gy++){
   let bx=gx*city.block+city.road/2+28-left,by=gy*city.block+city.road/2+28-top;
   let size=city.block-city.road-56,seed=hash(gx,gy);
   if(bx>W||by>H||bx+size<0||by+size<0)continue;
   if(seed<.19){
    ctx.fillStyle='#244a38';ctx.fillRect(bx,by,size,size);
-   for(let k=0;k<12;k++){let tx=bx+25+hash(gx+k,gy)* (size-50),ty=by+25+hash(gx,gy+k+4)*(size-50);ctx.fillStyle='#315c40';ctx.beginPath();ctx.arc(tx,ty,10+hash(k,gx)*7,0,Math.PI*2);ctx.fill()}
+   for(let k=0;k<12;k++){let tx=bx+25+hash(gx+k,gy)*(size-50),ty=by+25+hash(gx,gy+k+4)*(size-50);ctx.fillStyle='#315c40';ctx.beginPath();ctx.arc(tx,ty,10+hash(k,gx)*7,0,Math.PI*2);ctx.fill()}
   }else{
    ctx.fillStyle='#151b1d';ctx.fillRect(bx+7,by+9,size-14,size-14);
    let inset=18+seed*28;
@@ -81,7 +78,6 @@ function drawCity(camX,camY){
    ctx.fillStyle='#20292a';ctx.fillRect(bx+size*.42,by+size*.42,size*.16,size*.16);
   }
  }
- // фонари на углах
  for(let gx=minX;gx<=maxX;gx++)for(let gy=minY;gy<=maxY;gy++){
   let x=gx*city.block-left,y=gy*city.block-top;
   for(let dx of [-1,1])for(let dy of [-1,1]){ctx.fillStyle='#e8d89a';ctx.beginPath();ctx.arc(x+dx*(city.road/2+15),y+dy*(city.road/2+15),4,0,Math.PI*2);ctx.fill()}
@@ -103,9 +99,10 @@ function loop(t){
  let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
  steer=Math.max(-1,Math.min(1,steer+touchSteer));
  let throttle=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,nitro=keys.Space;
- if(throttle)car.speed=Math.min(nitro?3.2:2.0,car.speed+(nitro?.06:.025)*dt);
- else car.speed=Math.max(0,car.speed-.14*dt);
- if(brake)car.speed=Math.max(-1,car.speed-.12*dt);
+ // Спокойный разгон: обычный предел около 25 км/ч, нитро — небольшой запас.
+ if(throttle)car.speed=Math.min(nitro?4.2:3.57,car.speed+(nitro?.025:.018)*dt);
+ else car.speed=Math.max(0,car.speed-.035*dt);
+ if(brake)car.speed=Math.max(-.8,car.speed-.10*dt);
  if(car.speed<0&&steer!==0)car.angle-=steer*.035*dt;
  else car.angle+=steer*.045*dt*Math.min(1,Math.abs(car.speed)/2+.15);
  let nx=car.x+Math.cos(car.angle)*car.speed*dt*1.5;
