@@ -195,9 +195,14 @@ function loop(t){
  if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;clock+=dt;
  let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
  if(onFoot){
-  playerAngle+=steer*.042*dt;
-  let walk=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
-  if(walk){const nx=car.x+Math.cos(playerAngle)*walk*2.2*dt,ny=car.y+Math.sin(playerAngle)*walk*2.2*dt;if(!insideBuilding(nx,ny)){car.x=nx;car.y=ny}}
+  const moveX=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
+  const moveY=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
+  if(moveX||moveY){
+   const len=Math.hypot(moveX,moveY),dx=moveX/len,dy=moveY/len;
+   playerAngle=Math.atan2(dy,dx);
+   const nx=car.x+dx*3.1*dt,ny=car.y+dy*3.1*dt;
+   if(!insideBuilding(nx,ny)){car.x=nx;car.y=ny}
+  }
   if(keys.Space&&!keys._paintLatch){keys._paintLatch=true;firePaint()}if(!keys.Space)keys._paintLatch=false;
   speedEl.textContent='ON FOOT';render(dt);requestAnimationFrame(loop);return;
  }
@@ -227,7 +232,7 @@ function loop(t){
  render(dt);requestAnimationFrame(loop)
 }
 function firePaint(){if(!onFoot)return;paintShots.push({x:car.x+Math.cos(playerAngle)*18,y:car.y+Math.sin(playerAngle)*18,vx:Math.cos(playerAngle)*15,vy:Math.sin(playerAngle)*15,life:28})}
-function toggleVehicle(){if(!running)return;if(!onFoot){parkedCar={x:car.x,y:car.y,angle:car.angle};onFoot=true;playerAngle=car.angle;car.speed=0;$('exitBtn').textContent='🚗 СЕСТЬ В АВТО'}else{onFoot=false;if(parkedCar){car.x=parkedCar.x;car.y=parkedCar.y;car.angle=parkedCar.angle}parkedCar=null;$('exitBtn').textContent='🚶 ВЫЙТИ ИЗ АВТО'}}
+function toggleVehicle(){if(!running)return;if(!onFoot){parkedCar={x:car.x,y:car.y,angle:car.angle};onFoot=true;playerAngle=car.angle;car.speed=0;$('exitBtn').textContent='🚗 СЕСТЬ В АВТО';document.querySelector('[data-key="ArrowUp"]').innerHTML='▲<br>ВПЕРЁД';document.querySelector('[data-key="ArrowDown"]').innerHTML='▼<br>НАЗАД'}else{onFoot=false;if(parkedCar){car.x=parkedCar.x;car.y=parkedCar.y;car.angle=parkedCar.angle}parkedCar=null;$('exitBtn').textContent='🚶 ВЫЙТИ ИЗ АВТО';document.querySelector('[data-key="ArrowUp"]').innerHTML='▲<br>ГАЗ';document.querySelector('[data-key="ArrowDown"]').innerHTML='▼<br>ТОРМОЗ'}}
 $('exitBtn').addEventListener('click',toggleVehicle);$('fireBtn').addEventListener('click',firePaint);
 function start(){if(running)return;running=true;last=performance.now();overlay.classList.add('hidden');requestAnimationFrame(loop)}
 $('start').addEventListener('click',start);
