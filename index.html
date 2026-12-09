@@ -47,6 +47,7 @@ function hash(x,y){let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floo
 function roadWidth(index){return mod(index,4)===0?220:mod(index,3)===0?150:180}
 function lineDistance(v){let i=Math.round(v/city.block),d=Math.abs(v-i*city.block);return {d,w:roadWidth(i)}}
 function onRoad(x,y){let a=lineDistance(x),b=lineDistance(y);return a.d<a.w/2-5||b.d<b.w/2-5}
+function insideBuilding(x,y){const gx=Math.floor(x/city.block),gy=Math.floor(y/city.block),rw=roadWidth(gx),rh=roadWidth(gy),seed=hash(gx,gy);if(seed<.28)return false;const bx=gx*city.block+rw/2+28,by=gy*city.block+rh/2+28,sx=city.block-rw-56,sy=city.block-rh-56,inset=18+seed*28;return x>bx+inset&&x<bx+sx-inset&&y>by+inset&&y<by+sy-inset}
 function drawCity(camX,camY){
  ctx.fillStyle='#182521';ctx.fillRect(0,0,W,H);
  const left=camX-W/2,top=camY-H/2;
@@ -97,14 +98,15 @@ function drawCity(camX,camY){
   for(let dx of [-1,1])for(let dy of [-1,1]){ctx.fillStyle='#e8d89a';ctx.beginPath();ctx.arc(x+dx*(roadWidth(gx)/2+15),y+dy*(roadWidth(gy)/2+15),4,0,Math.PI*2);ctx.fill()}
  }
 }
-function drawVehicle(x,y,angle,color,truck=false){
+function drawVehicle(x,y,angle,color,truck=false,model=0){
  let sx=x-car.x+W/2,sy=y-car.y+H/2;
  if(sx<-70||sx>W+70||sy<-80||sy>H+80)return;
- ctx.save();ctx.translate(sx,sy);ctx.rotate(angle+Math.PI/2);
- ctx.fillStyle='#0008';ctx.fillRect(truck?-16:-12,truck?-34:-24,truck?32:24,truck?70:50);
- ctx.fillStyle=color;ctx.fillRect(truck?-15:-11,truck?-35:-25,truck?30:22,truck?68:50);
+ ctx.save();ctx.translate(sx,sy);ctx.rotate(angle+Math.PI/2);ctx.scale(1.28,1.28);
+ const widths=truck?30:[22,25,28,20],lengths=truck?68:[50,54,48,58],bw=truck?30:widths[model%4],bl=truck?68:lengths[model%4];
+ ctx.fillStyle='#0008';ctx.fillRect(-bw/2-1,-bl/2+1,bw+2,bl+2);
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-bw/2,-bl/2,bw,bl,model===3?7:3);ctx.fill();
  if(truck){ctx.fillStyle='#aeb6b2';ctx.fillRect(-11,-28,22,35);ctx.fillStyle='#26363b';ctx.fillRect(-10,13,20,13)}
- else{ctx.fillStyle='#19272c';ctx.fillRect(-8,-17,16,15);ctx.fillRect(-8,7,16,12)}
+ else{ctx.fillStyle='#19272c';ctx.fillRect(-bw*.36,-bl*.22,bw*.72,bl*.29);ctx.fillRect(-bw*.36,bl*.12,bw*.72,bl*.2);if(model===2){ctx.fillStyle='#e6e1ce';ctx.fillRect(-bw*.42,-bl*.42,bw*.84,5)}}
  ctx.fillStyle='#f7e8a0';ctx.fillRect(-9,truck?-33:-24,6,4);ctx.fillRect(3,truck?-33:-24,6,4);
  ctx.fillStyle='#e95b4b';ctx.fillRect(-9,truck?29:21,6,4);ctx.fillRect(3,truck?29:21,6,4);
  ctx.restore();
@@ -116,13 +118,13 @@ function getTraffic(){
   const y=car.y+(hash(gx,lane+4)-.5)*H*1.5;
   const x=gx*city.block+(lane===0?-roadWidth(gx)/4:roadWidth(gx)/4);
   const dir=lane===0?1:-1;
-  list.push({x,y:y+clock*(.45+seed*.35)*dir,angle:dir>0?Math.PI/2:-Math.PI/2,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.78});
+  list.push({x,y:y+clock*(.45+seed*.35)*dir,angle:dir>0?Math.PI/2:-Math.PI/2,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.78,model:Math.floor(seed*4)});
  }
  for(let gy=minY;gy<=maxY;gy++)for(let lane=0;lane<2;lane++){
   const seed=hash(gy,lane+190);if(seed<.3)continue;
   const x=car.x+(hash(gy,lane+8)-.5)*W*1.5;
   const y=gy*city.block+(lane===0?-roadWidth(gy)/4:roadWidth(gy)/4),dir=lane===0?-1:1;
-  list.push({x:x+clock*(.4+seed*.3)*dir,y,angle:dir>0?0:Math.PI,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.8});
+  list.push({x:x+clock*(.4+seed*.3)*dir,y,angle:dir>0?0:Math.PI,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.8,model:Math.floor(seed*4)});
  }
  return list;
 }
@@ -160,7 +162,7 @@ function drawParticles(dt){
 }
 function drawCar(){
  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(car.angle+Math.PI/2);
- ctx.scale(.72,.72);ctx.fillStyle='#0009';ctx.fillRect(-25,-43,54,94);
+ ctx.scale(.96,.96);ctx.fillStyle='#0009';ctx.fillRect(-25,-43,54,94);
  ctx.fillStyle='#d7ff36';ctx.beginPath();ctx.moveTo(0,-54);ctx.lineTo(23,-34);ctx.lineTo(25,36);ctx.lineTo(17,47);ctx.lineTo(-17,47);ctx.lineTo(-25,36);ctx.lineTo(-23,-34);ctx.closePath();ctx.fill();
  ctx.fillStyle='#152329';ctx.fillRect(-17,-25,34,24);ctx.fillRect(-17,12,34,17);
  ctx.fillStyle='#f4e8a4';ctx.fillRect(-19,-48,10,6);ctx.fillRect(9,-48,10,6);
@@ -171,7 +173,7 @@ function drawCar(){
 function render(dt){
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(1.22,1.22);ctx.translate(-W/2,-H/2);
  drawCity(car.x,car.y);
- const traffic=getTraffic();traffic.forEach(v=>drawVehicle(v.x,v.y,v.angle,v.color,v.truck));
+ const traffic=getTraffic();traffic.forEach(v=>drawVehicle(v.x,v.y,v.angle,v.color,v.truck,v.model));
  const people=getPeople();drawPeople(people);
  drawParticles(dt);drawCar();
  ctx.restore();
@@ -186,7 +188,7 @@ function loop(t){
  if(car.speed<0&&steer!==0)car.angle-=steer*.035*dt;
  else car.angle+=steer*.024*dt*Math.min(1,Math.abs(car.speed)/2+.15);
  let nx=car.x+Math.cos(car.angle)*car.speed*dt*1.5,ny=car.y+Math.sin(car.angle)*car.speed*dt*1.5;
- if(onRoad(nx,ny)){car.x=nx;car.y=ny}else car.speed*=.72;
+ if(!insideBuilding(nx,ny)){car.x=nx;car.y=ny;if(!onRoad(nx,ny))car.speed*=.985}else car.speed*=.45;
  const people=getPeople();
  for(const p of people){
   if(Math.hypot(p.x-car.x,p.y-car.y)<30){
