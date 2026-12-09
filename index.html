@@ -116,13 +116,13 @@ function getTraffic(){
   const y=car.y+(hash(gx,lane+4)-.5)*H*1.5;
   const x=gx*city.block+(lane===0?-roadWidth(gx)/4:roadWidth(gx)/4);
   const dir=lane===0?1:-1;
-  list.push({x,y:mod(y+clock*(.45+seed*.35)*dir+5000,city.block*2)-city.block,angle:dir>0?Math.PI/2:-Math.PI/2,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.78});
+  list.push({x,y:y+clock*(.45+seed*.35)*dir,angle:dir>0?Math.PI/2:-Math.PI/2,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.78});
  }
  for(let gy=minY;gy<=maxY;gy++)for(let lane=0;lane<2;lane++){
   const seed=hash(gy,lane+190);if(seed<.3)continue;
   const x=car.x+(hash(gy,lane+8)-.5)*W*1.5;
   const y=gy*city.block+(lane===0?-roadWidth(gy)/4:roadWidth(gy)/4),dir=lane===0?-1:1;
-  list.push({x:mod(x+clock*(.4+seed*.3)*dir+5000,city.block*2)-city.block,y,angle:dir>0?0:Math.PI,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.8});
+  list.push({x:x+clock*(.4+seed*.3)*dir,y,angle:dir>0?0:Math.PI,color:['#d45c43','#4c9bb1','#c4c7c3','#d2a94f'][Math.floor(seed*4)],truck:seed>.8});
  }
  return list;
 }
