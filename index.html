@@ -23,12 +23,12 @@ footer{text-align:center;color:#5c686b;font:10px monospace;letter-spacing:2px;pa
 </style>
 </head>
 <body>
-<header><div class="logo">DEAD<span>RACE</span></div><div class="tag">NIGHT RUN // ARCADE DIVISION</div></header>
+<header><div class="logo">DEAD<span>RACE</span></div><div class="tag">FREE CITY // ARCADE DIVISION</div></header>
 <main>
 <section class="hero"><div class="eyebrow">NIGHT CITY // FREE DRIVE</div><h1>OWN THE<br>CITY</h1><p>ГОРОДСКИЕ УЛИЦЫ. НОЧНЫЕ КВАРТАЛЫ. СВОБОДНОЕ ВОЖДЕНИЕ.</p></section>
 <section class="game-shell">
-<div class="hud"><div>SCORE<br><b id="score">00000</b></div><div>BEST<br><b id="best">00000</b></div><div>SPEED<br><b id="speed">0</b></div></div>
-<div class="stage"><canvas id="game" width="720" height="900"></canvas><div class="overlay" id="overlay"><div><div class="eyebrow">ENGINE READY</div><h2 id="message">NIGHT RUN</h2><p id="sub">РУЛЬ — ДВИГАЙ КРУГ СЛЕВА<br>СПРАВА — ГАЗ, ТОРМОЗ И NITRO</p><button id="start">НАЧАТЬ ЗАЕЗД</button></div></div></div>
+<div class="hud"><div>DISTANCE<br><b id="score">00000</b></div><div>BEST<br><b id="best">00000</b></div><div>SPEED<br><b id="speed">0</b></div></div>
+<div class="stage"><canvas id="game" width="720" height="900"></canvas><div class="overlay" id="overlay"><div><div class="eyebrow">ENGINE READY</div><h2 id="message">NIGHT RUN</h2><p id="sub">СВОБОДНО ИССЛЕДУЙ ГОРОД<br>РУЛЬ СЛЕВА • ГАЗ И ТОРМОЗ СПРАВА</p><button id="start">ВОЙТИ В ГОРОД</button></div></div></div>
 <div class="controls"><div><div class="steer-zone" id="steer"><div class="steer-knob" id="steerKnob"></div></div><div class="steer-label">ПОВОРОТ</div></div><div class="pedals"><button data-key="ArrowUp">▲<br>ГАЗ</button><button data-key="ArrowDown">▼<br>ТОРМОЗ</button><button data-key="Space" style="grid-column:1/-1">⚡ NITRO</button></div></div>
 </section>
 <section class="help"><div><b>01 / DRIVE</b><span>Свободно рули по всей ширине</span></div><div><b>02 / DODGE</b><span>Выбирай траекторию сам</span></div><div><b>03 / SURVIVE</b><span>Чем дольше едешь — тем выше счёт</span></div></section>
@@ -37,76 +37,97 @@ footer{text-align:center;color:#5c686b;font:10px monospace;letter-spacing:2px;pa
 (()=>{
 const c=document.getElementById('game'),ctx=c.getContext('2d'),W=c.width,H=c.height;
 const $=id=>document.getElementById(id),overlay=$('overlay'),scoreEl=$('score'),bestEl=$('best'),speedEl=$('speed');
-let running=false,score=0,best=Number(localStorage.getItem('deadRaceBest')||0),speed=0,road=0,spawn=0,last=0,traffic=[],particles=[];
-let player={x:W/2,y:H-160,w:66,h:116};
-const keys={};let touchSteer=0;bestEl.textContent=String(best).padStart(5,'0');
-function roadBounds(y){let curve=Math.sin((road+y)*.0008)*12;return {l:W*.22+curve,r:W*.78+curve}}
-function car(x,y,color,playerCar=false){ctx.save();ctx.translate(x,y);ctx.fillStyle='#0008';ctx.fillRect(-31,8,62,104);ctx.fillStyle=color;ctx.fillRect(-29,-53,58,106);ctx.fillStyle='#11191c';ctx.fillRect(-22,-32,44,30);ctx.fillRect(-22,12,44,24);ctx.fillStyle=playerCar?'#d7ff36':'#d7dfe0';ctx.fillRect(-24,-48,12,7);ctx.fillRect(12,-48,12,7);ctx.fillStyle='#ff4b38';ctx.fillRect(-24,43,12,7);ctx.fillRect(12,43,12,7);ctx.fillStyle='#293337';ctx.fillRect(-35,-35,7,24);ctx.fillRect(28,-35,7,24);ctx.fillRect(-35,20,7,24);ctx.fillRect(28,20,7,24);ctx.restore()}
-function drawRoad(){
- // Городские кварталы за тротуарами
- ctx.fillStyle='#172321';ctx.fillRect(0,0,W,H);
- const blockH=230,offset=road%blockH;
- for(let side=0;side<2;side++){
-  for(let i=-1;i<6;i++){
-   let y=i*blockH+offset- blockH;
-   let b=roadBounds(Math.max(0,Math.min(H,y+blockH)));
-   let edge=side===0?b.l-30:b.r+30;
-   let bw=side===0?edge:W-edge;
-   let seed=(i+20)*17+(side?31:0);
-   let facade=['#30383d','#3c3438','#343d3b','#393b46'][Math.abs(seed)%4];
-   let bx=side===0?0:edge+8, by=y+12, bh=blockH-28;
-   ctx.fillStyle='#090d10';ctx.fillRect(bx+8,by+10,bw-16,bh);
-   ctx.fillStyle=facade;ctx.fillRect(bx+4,by,bw-18,bh);
-   ctx.fillStyle='#566064';ctx.fillRect(bx+4,by,bw-18,10);
-   // Окна и витрины
-   let cols=Math.max(2,Math.floor((bw-28)/34));
-   for(let row=0;row<4;row++)for(let col=0;col<cols;col++){
-    let wx=bx+14+col*34,wy=by+22+row*43;
-    ctx.fillStyle=((seed+row*3+col)%4===0)?'#d6bd72':'#172b35';
-    ctx.fillRect(wx,wy,19,25);ctx.fillStyle='#718187';ctx.fillRect(wx+8,wy,2,25);
-   }
-   ctx.fillStyle='#171d20';ctx.fillRect(bx+Math.max(8,bw*.38),by+bh-35,26,35);
-   // вывеска
-   ctx.fillStyle='#d7ff36';ctx.globalAlpha=.8;ctx.fillRect(bx+12,by+bh-58,Math.max(28,bw*.32),8);ctx.globalAlpha=1;
-   // деревья вдоль кварталов
-   let tx=side===0?Math.max(12,edge-16):Math.min(W-12,edge+16);
-   ctx.fillStyle='#554638';ctx.fillRect(tx-3,y+120,6,30);
-   ctx.fillStyle='#284b3b';ctx.beginPath();ctx.arc(tx,y+118,17,0,Math.PI*2);ctx.fill();
+const keys={};let touchSteer=0,running=false,last=0,distance=0,best=Number(localStorage.getItem('deadRaceBest')||0);
+const city={block:620,road:180};
+const car={x:0,y:0,angle:-Math.PI/2,speed:0};
+bestEl.textContent=String(best).padStart(5,'0');
+function mod(n,m){return ((n%m)+m)%m}
+function roadDistance(v){let m=mod(v+city.block/2,city.block);return Math.min(m,city.block-m)}
+function onRoad(x,y){return roadDistance(x)<city.road/2-8||roadDistance(y)<city.road/2-8}
+function hash(x,y){let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)}
+function drawCity(camX,camY){
+ ctx.fillStyle='#182521';ctx.fillRect(0,0,W,H);
+ const left=camX-W/2,top=camY-H/2;
+ const minX=Math.floor((left-city.block)/city.block),maxX=Math.ceil((left+W+city.block)/city.block);
+ const minY=Math.floor((top-city.block)/city.block),maxY=Math.ceil((top+H+city.block)/city.block);
+ // Улицы и асфальт — бесконечная сетка городских кварталов
+ ctx.fillStyle='#303638';
+ for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left+W/2;ctx.fillRect(x-city.road/2,0,city.road,H)}
+ for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top+H/2;ctx.fillRect(0,y-city.road/2,W,city.road)}
+ // тротуары, разделительные линии и переходы
+ ctx.fillStyle='#777d78';
+ for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left+W/2;ctx.fillRect(x-city.road/2-9,0,8,H);ctx.fillRect(x+city.road/2+1,0,8,H)}
+ for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top+H/2;ctx.fillRect(0,y-city.road/2-9,W,8);ctx.fillRect(0,y+city.road/2+1,W,8)}
+ ctx.strokeStyle='#d8d3b8';ctx.lineWidth=3;ctx.setLineDash([28,28]);ctx.lineDashOffset=-(car.x+car.y)%56;
+ for(let gx=minX;gx<=maxX;gx++){let x=gx*city.block-left+W/2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let gy=minY;gy<=maxY;gy++){let y=gy*city.block-top+H/2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ ctx.setLineDash([]);
+ // Застройка каждого квартала: здания, дворы, парковки и зелёные зоны
+ for(let gx=minX;gx<maxX;gx++)for(let gy=minY;gy<maxY;gy++){
+  let bx=gx*city.block+city.road/2+28-left+W/2,by=gy*city.block+city.road/2+28-top+H/2;
+  let size=city.block-city.road-56,seed=hash(gx,gy);
+  if(bx>W||by>H||bx+size<0||by+size<0)continue;
+  if(seed<.19){
+   ctx.fillStyle='#244a38';ctx.fillRect(bx,by,size,size);
+   for(let k=0;k<12;k++){let tx=bx+25+hash(gx+k,gy)* (size-50),ty=by+25+hash(gx,gy+k+4)*(size-50);ctx.fillStyle='#315c40';ctx.beginPath();ctx.arc(tx,ty,10+hash(k,gx)*7,0,Math.PI*2);ctx.fill()}
+  }else{
+   ctx.fillStyle='#151b1d';ctx.fillRect(bx+7,by+9,size-14,size-14);
+   let inset=18+seed*28;
+   ctx.fillStyle=['#444b50','#514448','#3e4d4b','#4b4c58'][Math.floor(seed*4)];
+   ctx.fillRect(bx+inset,by+inset,size-inset*2,size-inset*2);
+   ctx.fillStyle='#667579';
+   for(let wx=bx+inset+14;wx<bx+size-inset-8;wx+=30){ctx.fillRect(wx,by+inset+8,14,5);ctx.fillRect(wx,by+size-inset-13,14,5)}
+   for(let wy=by+inset+24;wy<by+size-inset-8;wy+=32){ctx.fillRect(bx+inset+7,wy,5,14);ctx.fillRect(bx+size-inset-12,wy,5,14)}
+   ctx.fillStyle='#20292a';ctx.fillRect(bx+size*.42,by+size*.42,size*.16,size*.16);
   }
  }
- let top=roadBounds(0),bottom=roadBounds(H);
- // тротуары и бордюры
- ctx.fillStyle='#777b76';ctx.beginPath();ctx.moveTo(top.l-30,0);ctx.lineTo(top.l,0);ctx.lineTo(bottom.l,H);ctx.lineTo(bottom.l-30,H);ctx.fill();
- ctx.beginPath();ctx.moveTo(top.r,0);ctx.lineTo(top.r+30,0);ctx.lineTo(bottom.r+30,H);ctx.lineTo(bottom.r,H);ctx.fill();
- ctx.fillStyle='#252a2b';ctx.beginPath();ctx.moveTo(top.l,0);ctx.lineTo(top.r,0);ctx.lineTo(bottom.r,H);ctx.lineTo(bottom.l,H);ctx.closePath();ctx.fill();
- // асфальт, разметка и пешеходные переходы
- ctx.strokeStyle='#d8d4bd';ctx.lineWidth=4;ctx.setLineDash([38,34]);ctx.lineDashOffset=-road%72;
- ctx.beginPath();ctx.moveTo(top.l+(top.r-top.l)*.5,0);ctx.lineTo(bottom.l+(bottom.r-bottom.l)*.5,H);ctx.stroke();ctx.setLineDash([]);
- let cross=(road*1.7)%560;
- if(cross<75){ctx.fillStyle='#d8d8cc';for(let j=0;j<7;j++)ctx.fillRect(top.l+12+j*((top.r-top.l-24)/7),cross,((top.r-top.l-40)/14),18)}
- // фонари по обеим сторонам улицы
- for(let i=0;i<5;i++){let y=(i*210+road*1.4)%H;for(let side of [-1,1]){let x=side<0?roadBounds(y).l-22:roadBounds(y).r+22;ctx.strokeStyle='#899394';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y+35);ctx.lineTo(x,y);ctx.lineTo(x-side*17,y-9);ctx.stroke();ctx.fillStyle='#f4e7a2';ctx.fillRect(x-side*17-5,y-13,12,7)}}
+ // фонари на углах
+ for(let gx=minX;gx<=maxX;gx++)for(let gy=minY;gy<=maxY;gy++){
+  let x=gx*city.block-left+W/2,y=gy*city.block-top+H/2;
+  for(let dx of [-1,1])for(let dy of [-1,1]){ctx.fillStyle='#e8d89a';ctx.beginPath();ctx.arc(x+dx*(city.road/2+15),y+dy*(city.road/2+15),4,0,Math.PI*2);ctx.fill()}
+ }
 }
-function draw(){drawRoad();traffic.forEach(t=>car(t.x,t.y,t.color));car(player.x,player.y,'#d7ff36',true);
- ctx.fillStyle='#ffffff18';for(let i=0;i<18;i++){let y=(i*73+road*1.7)%H;ctx.fillRect(30+(i*97)%660,y,2,18)}
+function drawCar(){
+ ctx.save();ctx.translate(W/2,H/2);ctx.rotate(car.angle+Math.PI/2);
+ ctx.fillStyle='#0009';ctx.fillRect(-25,-43,54,94);
+ ctx.fillStyle='#d7ff36';ctx.beginPath();ctx.moveTo(0,-54);ctx.lineTo(23,-34);ctx.lineTo(25,36);ctx.lineTo(17,47);ctx.lineTo(-17,47);ctx.lineTo(-25,36);ctx.lineTo(-23,-34);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#152329';ctx.fillRect(-17,-25,34,24);ctx.fillRect(-17,12,34,17);
+ ctx.fillStyle='#f4e8a4';ctx.fillRect(-19,-48,10,6);ctx.fillRect(9,-48,10,6);
+ ctx.fillStyle='#ef5141';ctx.fillRect(-19,39,9,5);ctx.fillRect(10,39,9,5);
+ ctx.fillStyle='#111';ctx.fillRect(-29,-31,6,19);ctx.fillRect(23,-31,6,19);ctx.fillRect(-29,22,6,19);ctx.fillRect(23,22,6,19);
+ ctx.restore();
 }
-function spawnCar(){let y=-130,b=roadBounds(0),lane=Math.floor(Math.random()*3);let x=b.l+(b.r-b.l)*(lane+.5)/3;traffic.push({x,y,color:['#e34b39','#4e91b8','#d5d8d1','#9b6ac6'][Math.floor(Math.random()*4)],passed:false})}
-function end(){running=false;best=Math.max(best,Math.floor(score));localStorage.setItem('deadRaceBest',best);bestEl.textContent=String(best).padStart(5,'0');$('message').textContent='ЗАЕЗД ОКОНЧЕН';$('sub').innerHTML='СЧЁТ: '+Math.floor(score)+'<br>ПОПРОБУЙ ЕЩЁ РАЗ';$('start').textContent='ЕЩЁ ЗАЕЗД';overlay.classList.remove('hidden')}
-function loop(t){if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;
- let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);steer=Math.max(-1,Math.min(1,steer+touchSteer));player.x+=steer*7.2*dt; if(keys.ArrowDown)speed*=.88;
- let b=roadBounds(player.y);player.x=Math.max(38,Math.min(W-38,player.x));let offRoad=player.x<b.l+34||player.x>b.r-34;
- let nitro=keys.Space?1.5:1;speed=Math.min(18,7+score/600)*nitro;road+=speed*dt*(offRoad?.58:1);score+=speed*dt*(offRoad?.58:1);spawn+=dt;
- if(spawn>Math.max(22,58-score/160)){spawn=0;spawnCar()}
- traffic.forEach(o=>{o.y+=speed*dt;if(!o.passed&&o.y>player.y){o.passed=true;score+=80}if(Math.abs(o.x-player.x)<52&&Math.abs(o.y-player.y)<82)end()});
- traffic=traffic.filter(o=>o.y<H+150);scoreEl.textContent=String(Math.floor(score)).padStart(5,'0');speedEl.textContent=Math.floor(speed*12*(offRoad?.58:1))+' KM/H';
- draw();if(running)requestAnimationFrame(loop)}
-function start(){score=0;speed=0;road=0;spawn=0;traffic=[];player.x=W/2;running=true;overlay.classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+function render(){drawCity(car.x,car.y);drawCar()}
+function loop(t){
+ if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;
+ let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
+ steer=Math.max(-1,Math.min(1,steer+touchSteer));
+ let throttle=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,nitro=keys.Space;
+ if(throttle)car.speed=Math.min(nitro?15:10,car.speed+(nitro?.22:.14)*dt);
+ else car.speed=Math.max(0,car.speed-.035*dt);
+ if(brake)car.speed=Math.max(-3,car.speed-.20*dt);
+ if(car.speed<0&&steer!==0)car.angle-=steer*.035*dt;
+ else car.angle+=steer*.045*dt*Math.min(1,Math.abs(car.speed)/2+.15);
+ let nx=car.x+Math.cos(car.angle)*car.speed*dt*3.2;
+ let ny=car.y+Math.sin(car.angle)*car.speed*dt*3.2;
+ if(onRoad(nx,ny)){car.x=nx;car.y=ny}else{car.speed*=.72}
+ distance+=Math.abs(car.speed)*dt*.06;
+ scoreEl.textContent=String(Math.floor(distance)).padStart(5,'0');
+ speedEl.textContent=Math.round(Math.abs(car.speed)*12)+' KM/H';
+ render();requestAnimationFrame(loop)
+}
+function start(){if(running)return;running=true;last=performance.now();overlay.classList.add('hidden');requestAnimationFrame(loop)}
 $('start').addEventListener('click',start);
-addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowDown','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(!running&&e.code==='Enter')start()});
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(!running&&e.code==='Enter')start()});
 addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('[data-key]').forEach(btn=>{let k=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys[k]=true;btn.classList.add('active')});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,()=>{keys[k]=false;btn.classList.remove('active')}))});
-const steerPad=document.getElementById('steer'),steerKnob=document.getElementById('steerKnob');let steerPointer=null;function moveSteer(e){const r=steerPad.getBoundingClientRect(),center=r.left+r.width/2,dx=Math.max(-r.width*.32,Math.min(r.width*.32,e.clientX-center));touchSteer=dx/(r.width*.32);steerKnob.style.transform=`translateX(${dx}px)`}steerPad.addEventListener('pointerdown',e=>{e.preventDefault();steerPointer=e.pointerId;steerPad.setPointerCapture(e.pointerId);moveSteer(e)});steerPad.addEventListener('pointermove',e=>{if(e.pointerId===steerPointer)moveSteer(e)});function resetSteer(){steerPointer=null;touchSteer=0;steerKnob.style.transform='translateX(0)'}steerPad.addEventListener('pointerup',resetSteer);steerPad.addEventListener('pointercancel',resetSteer);
-draw();
+const steerPad=$('steer'),steerKnob=$('steerKnob');let steerPointer=null;
+function moveSteer(e){const r=steerPad.getBoundingClientRect(),dx=Math.max(-r.width*.32,Math.min(r.width*.32,e.clientX-r.left-r.width/2));touchSteer=dx/(r.width*.32);steerKnob.style.transform='translateX('+dx+'px)'}
+steerPad.addEventListener('pointerdown',e=>{e.preventDefault();steerPointer=e.pointerId;steerPad.setPointerCapture(e.pointerId);moveSteer(e)});
+steerPad.addEventListener('pointermove',e=>{if(e.pointerId===steerPointer)moveSteer(e)});
+function resetSteer(){steerPointer=null;touchSteer=0;steerKnob.style.transform='translateX(0)'}
+steerPad.addEventListener('pointerup',resetSteer);steerPad.addEventListener('pointercancel',resetSteer);
+render();
 })();
 </script>
 </body></html>
